@@ -96,7 +96,7 @@ describe('submitAsset', function () {
     expect(links).toEqual(['']);
   });
 
-  it('names the missing scope when the token cannot save', async function () {
+  it('explains the missing access when the token cannot save', async function () {
     await submitWith(
       () => respond({ error: 'API token lacks the content:write scope' }, 403),
       () => respond([]),
@@ -104,8 +104,9 @@ describe('submitAsset', function () {
 
     expect(store.getState().popup.showSuccess).toBeFalse();
     expect(store.getState().asset.error.message).toBe(
-      'Failed to save web page: Error: API token lacks the content:write scope. Sign in with a token that has this access.',
+      "Your API token doesn't have Write access to Content. Create a token with this access, then sign in again.",
     );
+    expect(store.getState().asset.buttonState).toBe('add');
   });
 
   it('shows the HTTP status when an error response is not JSON', async function () {

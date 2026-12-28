@@ -32,6 +32,27 @@ async function findAssetDashboardLink(
   }
 }
 
+// Turns "API token lacks the content:write scope" into the names the dashboard
+// uses when creating a token. Some errors name two scopes, either of which works.
+function describeMissingAccess(error?: string): string | null {
+  if (!error || !/lacks the .+ scope/.test(error)) {
+    return null;
+  }
+
+  const access = Array.from(
+    error.matchAll(/\b([a-z]+):(read|write)\b/g),
+    ([, area, level]) => `${capitalize(level)} access to ${capitalize(area)}`,
+  );
+
+  return access.length > 0
+    ? `Your API token doesn't have ${access.join(' or ')}. Create a token with this access, then sign in again.`
+    : null;
+}
+
+function capitalize(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
 export const submitAsset = createAsyncThunk<
   void,
   void,
@@ -132,7 +153,15 @@ export const submitAsset = createAsyncThunk<
           `Screenly returned an unexpected response (HTTP ${apiError.status})`,
         );
       });
-      if (errorJson.type && errorJson.type[0] === 'AssetUnreachableError') {
+      const missingAccess = describeMissingAccess(errorJson.error);
+
+      if (missingAccess) {
+        dispatch(setError({ show: true, message: missingAccess }));
+        dispatch(setButtonState(assetState ? 'update' : 'add'));
+      } else if (
+        errorJson.type &&
+        errorJson.type[0] === 'AssetUnreachableError'
+      ) {
         dispatch(setBypassVerification(true));
         dispatch(
           setError({
@@ -140,10 +169,6 @@ export const submitAsset = createAsyncThunk<
             message:
               "Screenly couldn't reach this web page. To save it anyhow, use the Bypass Verification option.",
           }),
-        );
-      } else if (/lacks the .+ scope/.test(errorJson.error ?? '')) {
-        throw new Error(
-          `${errorJson.error}. Sign in with a token that has this access.`,
         );
       } else if (!errorJson.type) {
         throw JSON.stringify(errorJson);
