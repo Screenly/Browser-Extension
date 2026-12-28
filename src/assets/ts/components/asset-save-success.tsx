@@ -37,12 +37,14 @@ export const AssetSaveSuccess: React.FC<SuccessProps> = ({
         </section>
         <section>
           <div className="d-flex">
-            <button
-              className="btn btn-primary w-100 me-1"
-              onClick={openAssetDashboard}
-            >
-              <span className="label">View Asset</span>
-            </button>
+            {assetDashboardLink && (
+              <button
+                className="btn btn-primary w-100 me-1"
+                onClick={openAssetDashboard}
+              >
+                <span className="label">View Asset</span>
+              </button>
+            )}
             <button
               className="btn btn-primary d-flex align-items-center justify-content-center"
               onClick={handleHomeButtonClick}

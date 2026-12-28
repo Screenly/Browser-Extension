@@ -7,7 +7,7 @@ import {
   createWebAsset,
   updateWebAsset,
 } from '@/main';
-import { ApiError } from '@/types/core';
+import { ApiError, User } from '@/types/core';
 import {
   setButtonState,
   setError,
@@ -15,6 +15,22 @@ import {
 } from '@/features/asset/slice';
 import { notifyAssetSaveSuccess } from '@/features/popup-slice';
 import { pollAssetStatus } from '@/features/asset/thunks/poll-asset-status';
+
+// The asset is already saved by the time this runs, and the API can return no
+// rows for the asset's team, so a failed lookup only costs us the link.
+async function findAssetDashboardLink(
+  user: User,
+  assetId: string,
+  teamId: string,
+): Promise<string> {
+  try {
+    const teams = await getTeamInfo(user, teamId);
+    const domain = teams?.[0]?.domain;
+    return domain ? getAssetDashboardLink(assetId, domain) : '';
+  } catch {
+    return '';
+  }
+}
 
 export const submitAsset = createAsyncThunk<
   void,
@@ -79,11 +95,12 @@ export const submitAsset = createAsyncThunk<
 
     dispatch(setButtonState(assetState ? 'update' : 'add'));
 
-    const teamInfo = await getTeamInfo(proposal.user, result[0].team_id);
-    const teamDomain = teamInfo[0].domain;
-
     const event = new CustomEvent('set-asset-dashboard-link', {
-      detail: getAssetDashboardLink(result[0].id, teamDomain),
+      detail: await findAssetDashboardLink(
+        proposal.user,
+        result[0].id,
+        result[0].team_id,
+      ),
     });
     document.dispatchEvent(event);
 
@@ -102,7 +119,19 @@ export const submitAsset = createAsyncThunk<
     }
 
     try {
-      const errorJson = await (error as ApiError).json();
+      // Only API responses have a JSON body. Anything else is an ordinary
+      // error, whose own message is the one worth showing.
+      if (typeof apiError?.json !== 'function') {
+        throw error;
+      }
+
+      // Gateway errors come back as HTML, so report the status instead of the
+      // parse failure.
+      const errorJson = await apiError.json().catch(() => {
+        throw new Error(
+          `Screenly returned an unexpected response (HTTP ${apiError.status})`,
+        );
+      });
       if (errorJson.type && errorJson.type[0] === 'AssetUnreachableError') {
         dispatch(setBypassVerification(true));
         dispatch(
