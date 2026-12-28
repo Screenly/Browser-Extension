@@ -96,8 +96,10 @@ export const Settings: React.FC = () => {
               )}
             </button>
             <button
+              aria-label="Back"
               className="btn btn-primary d-flex align-items-center justify-content-center"
               onClick={handleHomeButtonClick}
+              title="Back"
             >
               <HomeIcon />
             </button>
