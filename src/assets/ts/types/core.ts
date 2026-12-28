@@ -29,6 +29,7 @@ export type ButtonState = 'add' | 'update' | 'loading';
 
 export interface AssetError {
   type?: string[];
+  error?: string;
 }
 
 export interface ApiError {

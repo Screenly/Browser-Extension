@@ -141,6 +141,10 @@ export const submitAsset = createAsyncThunk<
               "Screenly couldn't reach this web page. To save it anyhow, use the Bypass Verification option.",
           }),
         );
+      } else if (/lacks the .+ scope/.test(errorJson.error ?? '')) {
+        throw new Error(
+          `${errorJson.error}. Sign in with a token that has this access.`,
+        );
       } else if (!errorJson.type) {
         throw JSON.stringify(errorJson);
       } else {

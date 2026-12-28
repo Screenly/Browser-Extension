@@ -33,6 +33,13 @@ export const AssetSaveSuccess: React.FC<SuccessProps> = ({
               To show the web page on your digital sign, add the web asset to a
               playlist in your Screenly account.
             </p>
+            {!assetDashboardLink && (
+              <p className="text-muted" id="missing-link-help">
+                There is no link to the asset because your workspace
+                couldn&apos;t be looked up. Your API token may not have Read
+                access to Workspace.
+              </p>
+            )}
           </div>
         </section>
         <section>

@@ -96,6 +96,18 @@ describe('submitAsset', function () {
     expect(links).toEqual(['']);
   });
 
+  it('names the missing scope when the token cannot save', async function () {
+    await submitWith(
+      () => respond({ error: 'API token lacks the content:write scope' }, 403),
+      () => respond([]),
+    );
+
+    expect(store.getState().popup.showSuccess).toBeFalse();
+    expect(store.getState().asset.error.message).toBe(
+      'Failed to save web page: Error: API token lacks the content:write scope. Sign in with a token that has this access.',
+    );
+  });
+
   it('shows the HTTP status when an error response is not JSON', async function () {
     await submitWith(
       () => Promise.resolve(new Response('<html></html>', { status: 502 })),
