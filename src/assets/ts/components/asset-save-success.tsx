@@ -34,11 +34,11 @@ export const AssetSaveSuccess: React.FC<SuccessProps> = ({
               playlist in your Screenly account.
             </p>
             {!assetDashboardLink && (
-              <p className="text-muted" id="missing-link-help">
-                There is no link to the asset because your workspace
-                couldn&apos;t be looked up. Your API token may not have Read
-                access to Workspace.
-              </p>
+              <div className="alert alert-warning mb-0" role="alert">
+                <strong>Can&apos;t link to this page:</strong> your API token
+                may not have Read access to Workspace. You can find the page
+                under Content in your Screenly account.
+              </div>
             )}
           </div>
         </section>
@@ -52,12 +52,23 @@ export const AssetSaveSuccess: React.FC<SuccessProps> = ({
                 <span className="label">View Asset</span>
               </button>
             )}
-            <button
-              className="btn btn-primary d-flex align-items-center justify-content-center"
-              onClick={handleHomeButtonClick}
-            >
-              <HomeIcon width={16} height={16} />
-            </button>
+            {assetDashboardLink ? (
+              <button
+                aria-label="Back"
+                className="btn btn-primary d-flex align-items-center justify-content-center"
+                onClick={handleHomeButtonClick}
+                title="Back"
+              >
+                <HomeIcon width={16} height={16} />
+              </button>
+            ) : (
+              <button
+                className="btn btn-primary w-100"
+                onClick={handleHomeButtonClick}
+              >
+                <span className="label">Back</span>
+              </button>
+            )}
           </div>
         </section>
       </div>

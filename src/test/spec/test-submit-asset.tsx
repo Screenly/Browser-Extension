@@ -106,6 +106,7 @@ describe('submitAsset', function () {
     expect(store.getState().asset.error.message).toBe(
       "Your API token doesn't have Write access to Content. Create a token with this access, then sign in again.",
     );
+
     expect(store.getState().asset.buttonState).toBe('add');
   });
 

@@ -3,7 +3,7 @@
 /// <reference types="jasmine" />
 /* global describe, afterEach, it, expect */
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, RenderResult } from '@testing-library/react';
 import { Provider } from 'react-redux';
 
 import { AssetSaveSuccess } from '@/components/asset-save-success';
@@ -12,25 +12,30 @@ import { store } from '@/store';
 describe('AssetSaveSuccess', function () {
   afterEach(cleanup);
 
-  const renderWith = (link: string): string =>
+  const renderWith = (link: string): RenderResult =>
     render(
       <Provider store={store}>
         <AssetSaveSuccess assetDashboardLink={link} />
       </Provider>,
-    ).container.textContent ?? '';
+    );
 
   it('offers the asset when there is a link', function () {
-    const text = renderWith('https://acme.screenlyapp.com/manage/assets/1');
+    const view = renderWith('https://acme.screenlyapp.com/manage/assets/1');
 
-    expect(text).toContain('View Asset');
-    expect(text).not.toContain('API token');
+    expect(view.getByRole('button', { name: 'View Asset' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(view.queryByRole('alert')).toBeNull();
   });
 
-  it('explains the missing link when there is none', function () {
-    const text = renderWith('');
+  it('warns about the missing link and labels the back button', function () {
+    const view = renderWith('');
 
-    expect(text).toContain('Web page saved!');
-    expect(text).not.toContain('View Asset');
-    expect(text).toContain('Read access to Workspace');
+    expect(view.container.textContent).toContain('Web page saved!');
+    expect(view.getByRole('alert').textContent).toContain(
+      'Read access to Workspace',
+    );
+
+    expect(view.queryByRole('button', { name: 'View Asset' })).toBeNull();
+    expect(view.getByRole('button').textContent).toBe('Back');
   });
 });
