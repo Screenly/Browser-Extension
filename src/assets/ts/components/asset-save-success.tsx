@@ -5,10 +5,12 @@ import { HomeIcon } from '@/components/home-icon';
 
 interface SuccessProps {
   assetDashboardLink: string;
+  lookupFailed: boolean;
 }
 
 export const AssetSaveSuccess: React.FC<SuccessProps> = ({
   assetDashboardLink,
+  lookupFailed,
 }) => {
   const dispatch = useDispatch();
 
@@ -35,9 +37,11 @@ export const AssetSaveSuccess: React.FC<SuccessProps> = ({
             </p>
             {!assetDashboardLink && (
               <div className="alert alert-warning mb-0" role="alert">
-                <strong>Can&apos;t link to this page:</strong> your API token
-                may not have Read access to Workspace. You can find the page
-                under Content in your Screenly account.
+                <strong>Can&apos;t link to this page:</strong>{' '}
+                {lookupFailed
+                  ? 'the link is temporarily unavailable.'
+                  : 'your API token may not have Read access to Workspace.'}{' '}
+                You can find the page under Content in your Screenly account.
               </div>
             )}
           </div>

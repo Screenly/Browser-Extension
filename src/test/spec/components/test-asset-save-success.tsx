@@ -12,10 +12,13 @@ import { store } from '@/store';
 describe('AssetSaveSuccess', function () {
   afterEach(cleanup);
 
-  const renderWith = (link: string): RenderResult =>
+  const renderWith = (link: string, lookupFailed = false): RenderResult =>
     render(
       <Provider store={store}>
-        <AssetSaveSuccess assetDashboardLink={link} />
+        <AssetSaveSuccess
+          assetDashboardLink={link}
+          lookupFailed={lookupFailed}
+        />
       </Provider>,
     );
 
@@ -37,5 +40,13 @@ describe('AssetSaveSuccess', function () {
 
     expect(view.queryByRole('button', { name: 'View Asset' })).toBeNull();
     expect(view.getByRole('button').textContent).toBe('Back');
+  });
+
+  it('does not blame the token when the lookup itself failed', function () {
+    const view = renderWith('', true);
+    const warning = view.getByRole('alert').textContent;
+
+    expect(warning).toContain('temporarily unavailable');
+    expect(warning).not.toContain('API token');
   });
 });
