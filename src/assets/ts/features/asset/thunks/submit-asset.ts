@@ -7,7 +7,7 @@ import {
   createWebAsset,
   updateWebAsset,
 } from '@/main';
-import { ApiError, User } from '@/types/core';
+import { ApiError, DashboardLink, User } from '@/types/core';
 import {
   setButtonState,
   setError,
@@ -16,41 +16,24 @@ import {
 import { notifyAssetSaveSuccess } from '@/features/popup-slice';
 import { pollAssetStatus } from '@/features/asset/thunks/poll-asset-status';
 
-// The asset is already saved by the time this runs, and the API can return no
-// rows for the asset's team, so a failed lookup only costs us the link.
-async function findAssetDashboardLink(
+// The asset is already saved by the time this runs, so a failed lookup only
+// costs us the link. The API returns no rows, rather than an error, when the
+// token can't read the workspace.
+async function findDashboardLink(
   user: User,
   assetId: string,
   teamId: string,
-): Promise<string> {
+): Promise<DashboardLink> {
   try {
     const teams = await getTeamInfo(user, teamId);
-    const domain = teams?.[0]?.domain;
-    return domain ? getAssetDashboardLink(assetId, domain) : '';
+    const domain = teams[0]?.domain;
+    return {
+      url: domain ? getAssetDashboardLink(assetId, domain) : '',
+      lookupFailed: false,
+    };
   } catch {
-    return '';
+    return { url: '', lookupFailed: true };
   }
-}
-
-// Turns "API token lacks the content:write scope" into the names the dashboard
-// uses when creating a token. Some errors name two scopes, either of which works.
-function describeMissingAccess(error?: string): string | null {
-  if (!error || !/lacks the .+ scope/.test(error)) {
-    return null;
-  }
-
-  const access = Array.from(
-    error.matchAll(/\b([a-z]+):(read|write)\b/g),
-    ([, area, level]) => `${capitalize(level)} access to ${capitalize(area)}`,
-  );
-
-  return access.length > 0
-    ? `Your API token doesn't have ${access.join(' or ')}. Create a token with this access, then sign in again.`
-    : null;
-}
-
-function capitalize(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 export const submitAsset = createAsyncThunk<
@@ -117,7 +100,7 @@ export const submitAsset = createAsyncThunk<
     dispatch(setButtonState(assetState ? 'update' : 'add'));
 
     const event = new CustomEvent('set-asset-dashboard-link', {
-      detail: await findAssetDashboardLink(
+      detail: await findDashboardLink(
         proposal.user,
         result[0].id,
         result[0].team_id,
@@ -154,10 +137,17 @@ export const submitAsset = createAsyncThunk<
           `Screenly returned an unexpected response (HTTP ${apiError.status})`,
         );
       });
-      const missingAccess = describeMissingAccess(errorJson.error);
 
-      if (missingAccess) {
-        dispatch(setError({ show: true, message: missingAccess }));
+      if (/lacks the .+ scope/.test(errorJson.error ?? '')) {
+        // The API also names the Apps scope here, but that one doesn't let a
+        // token save web pages.
+        dispatch(
+          setError({
+            show: true,
+            message:
+              "Your API token doesn't have Write access to Content. Create a token with this access, then sign in again.",
+          }),
+        );
         dispatch(setButtonState(assetState ? 'update' : 'add'));
       } else if (
         errorJson.type &&
@@ -173,7 +163,7 @@ export const submitAsset = createAsyncThunk<
         );
         dispatch(setButtonState(assetState ? 'update' : 'add'));
       } else if (!errorJson.type) {
-        throw JSON.stringify(errorJson);
+        throw new Error(errorJson.error ?? JSON.stringify(errorJson));
       } else {
         throw new Error('Unknown error');
       }
@@ -185,7 +175,7 @@ export const submitAsset = createAsyncThunk<
       dispatch(
         setError({
           show: true,
-          message: `${prefix}: ${jsonError}`,
+          message: `${prefix}: ${jsonError instanceof Error ? jsonError.message : jsonError}`,
         }),
       );
 

@@ -12,6 +12,17 @@ import {
 import { User, RequestInit } from '@/types/core';
 import { API_BASE_URL, API_VERSION } from '@/constants';
 
+// `fetch` rejects with a differently worded TypeError in each browser when the
+// request never gets a response.
+export class ConnectionError extends Error {
+  constructor() {
+    super(
+      "Couldn't reach Screenly. Check your internet connection, then try again.",
+    );
+    this.name = 'ConnectionError';
+  }
+}
+
 export function callApi(
   method: string,
   url: string,
@@ -35,20 +46,15 @@ export function callApi(
   }
 
   return fetch(`${API_BASE_URL}/${url}`, init)
+    .catch(() => {
+      throw new ConnectionError();
+    })
     .then((response) => {
       if (!(response.status >= 200 && response.status < 300)) {
         throw response;
       }
 
       return response.json();
-    })
-    .then((jsonResponse) => {
-      return jsonResponse;
-    })
-    .catch((error) => {
-      // Do some basic logging but then just rethrow the error.
-
-      if (error.status) throw error;
     });
 }
 

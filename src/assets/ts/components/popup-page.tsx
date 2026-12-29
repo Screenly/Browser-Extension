@@ -14,7 +14,7 @@ import { Settings } from '@/components/settings';
 
 import { signIn } from '@/features/popup-slice';
 import { RootState, AppDispatch } from '@/store';
-import { CustomEvent } from '@/types/core';
+import { CustomEvent, DashboardLink } from '@/types/core';
 
 export const PopupPage: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -28,7 +28,10 @@ export const PopupPage: React.FC = () => {
     showAssetSaveFailure,
   } = useSelector((state: RootState) => state.popup);
 
-  const [assetDashboardLink, setAssetDashboardLink] = useState<string>('');
+  const [assetDashboardLink, setAssetDashboardLink] = useState<DashboardLink>({
+    url: '',
+    lookupFailed: false,
+  });
 
   useEffect(() => {
     dispatch(signIn());
@@ -55,7 +58,10 @@ export const PopupPage: React.FC = () => {
       {showSignIn && <SignInForm />}
       {showProposal && <Proposal />}
       {showSuccess && (
-        <AssetSaveSuccess assetDashboardLink={assetDashboardLink} />
+        <AssetSaveSuccess
+          assetDashboardLink={assetDashboardLink.url}
+          lookupFailed={assetDashboardLink.lookupFailed}
+        />
       )}
       {showSignInSuccess && <SignInSuccess />}
       {showSettings && <Settings />}

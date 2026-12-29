@@ -16,8 +16,13 @@ export interface SavedAssetState {
 
 export type BrowserStorageState = Record<string, SavedAssetState>;
 
+export interface DashboardLink {
+  url: string;
+  lookupFailed: boolean;
+}
+
 export interface CustomEvent extends Event {
-  detail: string;
+  detail: DashboardLink;
 }
 
 export interface ErrorState {
