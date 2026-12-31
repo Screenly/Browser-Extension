@@ -100,6 +100,42 @@ describe('submitAsset', function () {
     expect(links).toEqual([{ url: '', lookupFailed: true }]);
   });
 
+  it('can save an unreachable page with verification bypassed', async function () {
+    await submitWith(
+      () => respond({ type: ['AssetUnreachableError'] }, 400),
+      () => respond([]),
+    );
+
+    expect(store.getState().asset.bypassVerification).toBeTrue();
+    expect(store.getState().asset.buttonState).toBe('add');
+
+    await submitWith(
+      () => respond([asset]),
+      () => respond([]),
+    );
+
+    const post = fetchSpy.calls
+      .allArgs()
+      .filter(([, init]) => init.method === 'POST')
+      .pop();
+
+    expect(JSON.parse(post?.[1].body).disable_verification).toBeTrue();
+    expect(store.getState().popup.showSuccess).toBeTrue();
+  });
+
+  it('asks to sign in again when the token is rejected', async function () {
+    await submitWith(
+      () => respond({ error: 'Authentication failed' }, 401),
+      () => respond([]),
+    );
+
+    expect(store.getState().asset.error.message).toBe(
+      'Screenly authentication failed. Try signing out and back in again.',
+    );
+
+    expect(store.getState().asset.buttonState).toBe('add');
+  });
+
   it('explains the missing access when the token cannot save', async function () {
     await submitWith(
       () =>

@@ -39,7 +39,6 @@ export interface AssetError {
 
 export interface ApiError {
   status?: number;
-  statusCode?: number;
   json(): Promise<AssetError>;
 }
 

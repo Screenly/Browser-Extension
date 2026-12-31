@@ -111,7 +111,7 @@ export const submitAsset = createAsyncThunk<
     dispatch(notifyAssetSaveSuccess());
   } catch (error: unknown) {
     const apiError = error as ApiError;
-    if (apiError.statusCode === 401) {
+    if (apiError?.status === 401) {
       dispatch(
         setError({
           show: true,
@@ -119,6 +119,7 @@ export const submitAsset = createAsyncThunk<
             'Screenly authentication failed. Try signing out and back in again.',
         }),
       );
+      dispatch(setButtonState(assetState ? 'update' : 'add'));
       return;
     }
 
@@ -160,6 +161,7 @@ export const submitAsset = createAsyncThunk<
               "Screenly couldn't reach this web page. To save it anyhow, use the Bypass Verification option.",
           }),
         );
+        dispatch(setButtonState(assetState ? 'update' : 'add'));
       } else if (!errorJson.type) {
         throw new Error(errorJson.error ?? JSON.stringify(errorJson));
       } else {
