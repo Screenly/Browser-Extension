@@ -1,7 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { AppDispatch, RootState } from '@/types/store';
 import { User } from '@/types/core';
-import { getWebAsset } from '@/main';
+import { ConnectionError, getWebAsset } from '@/main';
 import { setIsPollingTakingLong } from '@/features/asset/slice';
 import { notifyAssetSaveFailure } from '@/features/popup-slice';
 
@@ -23,7 +23,14 @@ export const pollAssetStatus = createAsyncThunk<
     }, 2000);
 
     while (pollCount < MAX_ASSET_STATUS_POLL_COUNT) {
-      const asset = await getWebAsset(assetId, user);
+      const asset = await getWebAsset(assetId, user).catch((error) => {
+        // The asset is already saved, so losing the connection while waiting
+        // for it to process is not a failed save.
+        if (error instanceof ConnectionError) {
+          return null;
+        }
+        throw error;
+      });
       if (!asset || !asset[0] || !asset[0].status) {
         break;
       }
